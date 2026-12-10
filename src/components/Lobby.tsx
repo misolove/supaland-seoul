@@ -77,7 +77,7 @@ export function Lobby({ onEnter, rides }: Props) {
       </section>
 
       <section className="lobby-section">
-        <h2>{lang === 'ko' ? `지금 운영 중인 놀이기구 ${rides.length}개` : `${rides.length} rides open now`}</h2>
+        <h2>{lang === 'ko' ? `지금 운영 중인 놀이기구 ${rides.length}개` : `${rides.length} ride${rides.length === 1 ? "" : "s"} open now`}</h2>
         {rides.length === 0 ? (
           <p className="dim">{t('empty2')}</p>
         ) : (
