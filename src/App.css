@@ -116,7 +116,7 @@
 .lang { background: none; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
 
 /* lobby: scrollable landing that explains the project */
-.lobby { display: flex; flex-direction: column; align-items: center; gap: 18px; overflow-y: auto; padding: 32px 16px 48px; place-items: initial; }
+.lobby { display: flex; flex-direction: column; align-items: center; gap: 18px; overflow-y: auto; padding: 32px 16px 48px; place-items: unset; justify-content: flex-start; align-items: center; }
 .lobby-card { flex-shrink: 0; }
 .lobby-section { width: min(720px, 100%); color: #fff; }
 .lobby-section h2 { font-size: 18px; margin: 8px 0 10px; text-align: center; }
