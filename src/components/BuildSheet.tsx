@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useState } from 'react'
 import { supabase, clamp, PARK, type Attraction } from '../lib/supabase'
 
@@ -37,14 +38,14 @@ export function BuildSheet({ mine, builderName, spot, onClose }: Props) {
       : await supabase.from('attractions').insert(fields)
     setSaving(false)
     if (error) return setProblem(error.message)
-    onClose(mine ? '놀이기구를 고쳤어요 🛠' : '개장! 🎉 모두의 화면에 방금 나타났어요')
+    onClose(mine ? t('edited') : t('opened'))
   }
 
   return (
     <div className="modal" onClick={() => onClose()}>
       <form className="card" onClick={(e) => e.stopPropagation()} onSubmit={save}>
-        <h2>{mine ? '내 놀이기구 고치기' : '내 프로젝트로 놀이기구 세우기'}</h2>
-        <p className="hint">{mine ? '지금 서 있는 자리로 옮겨져요' : '지금 서 있는 자리에 세워져요'}</p>
+        <h2>{mine ? t('editTitle') : t('buildTitle')}</h2>
+        <p className="hint">{mine ? t('editHint') : t('buildHint')}</p>
         <div className="picker compact">
           {ICONS.map((i) => (
             <button type="button" key={i} className={i === icon ? 'on' : ''} onClick={() => setIcon(i)}>
@@ -52,16 +53,16 @@ export function BuildSheet({ mine, builderName, spot, onClose }: Props) {
             </button>
           ))}
         </div>
-        <input required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="프로젝트 이름" />
-        <textarea maxLength={120} value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="한 줄 소개 (최대 120자)" />
-        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="프로젝트 URL (선택)" inputMode="url" />
+        <input required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('projectName')} />
+        <textarea maxLength={120} value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder={t('oneLiner')} />
+        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={t('projectUrl')} inputMode="url" />
         {problem && <p className="error">{problem}</p>}
         <div className="actions">
           <button type="button" className="btn" onClick={() => onClose()}>
-            취소
+            {t('cancel')}
           </button>
           <button type="submit" className="btn primary" disabled={saving || !name.trim()}>
-            {saving ? '짓는 중…' : mine ? '저장' : '개장하기 🎉'}
+            {saving ? t('saving') : mine ? t('save') : t('open')}
           </button>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import { t, lang, switchLang, openedNotice } from './lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, clamp, distance, PARK, WALK_SPEED, type Attraction, type Guest } from './lib/supabase'
 import { useAttractions, myCheers } from './hooks/useAttractions'
@@ -36,7 +37,7 @@ export default function App() {
     setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3500)
   }
 
-  const attractions = useAttractions((a) => announce(`${a.icon} ${a.builder_name}님의 "${a.name}" 개장!`))
+  const attractions = useAttractions((a) => announce(openedNotice(a.icon, a.builder_name, a.name)))
   const { guests, speech, step, speak } = usePark(me)
 
   // Anonymous sign-in: every visitor gets a real auth.uid() without a form
@@ -44,7 +45,7 @@ export default function App() {
     supabase.auth.getSession().then(async ({ data }) => {
       if (data.session) return setUserId(data.session.user.id)
       const { data: s, error } = await supabase.auth.signInAnonymously()
-      if (error) announce('입장 실패: ' + error.message)
+      if (error) announce(t('enterFailed') + error.message)
       else setUserId(s.user!.id)
     })
   }, [])
@@ -93,8 +94,8 @@ export default function App() {
     if (cheered.has(a.id)) return
     setCheered((s) => new Set(s).add(a.id))
     const { error } = await supabase.from('cheers').insert({ attraction_id: a.id })
-    if (error && error.code !== '23505') announce('응원 실패: ' + error.message)
-    say(`${a.icon} ${a.name} 최고! 🎉`)
+    if (error && error.code !== '23505') announce(t('cheerFailed') + error.message)
+    say(`${a.icon} ${a.name} ${t('best')} 🎉`)
   }
 
   const mine = useMemo(() => attractions.find((a) => a.builder === userId) ?? null, [attractions, userId])
@@ -126,11 +127,12 @@ export default function App() {
         </div>
         <div className="counts">
           <span>
-            <b>{headcount}</b>명 접속
+            <b>{headcount}</b>{t('online')}
           </span>
           <span>
-            <b>{attractions.length}</b>개 놀이기구
+            <b>{attractions.length}</b>{t('rides')}
           </span>
+          <button className="lang" onClick={switchLang}>{lang === 'ko' ? 'EN' : '한'}</button>
         </div>
       </header>
 
@@ -143,9 +145,9 @@ export default function App() {
 
           {attractions.length === 0 && (
             <div className="empty-sign">
-              아직 놀이기구가 없어요
+              {t('empty1')}
               <br />
-              첫 번째 개장의 주인공이 되어보세요 👇
+              {t('empty2')}
             </div>
           )}
 
@@ -172,8 +174,8 @@ export default function App() {
       </div>
 
       <aside className="ranking">
-        <h3>🏆 인기 놀이기구</h3>
-        {ranking.length === 0 && <p className="hint">첫 놀이기구를 기다리는 중…</p>}
+        <h3>{t('topRides')}</h3>
+        {ranking.length === 0 && <p className="hint">{t('waiting')}</p>}
         {ranking.map((a, i) => (
           <button key={a.id} className="rank-row" onClick={() => visit(a)}>
             <span>{i + 1}</span>
@@ -200,13 +202,13 @@ export default function App() {
             setDraft('')
           }}
         >
-          <input value={draft} maxLength={80} onChange={(e) => setDraft(e.target.value)} placeholder="말풍선으로 인사하기…" />
+          <input value={draft} maxLength={80} onChange={(e) => setDraft(e.target.value)} placeholder={t('sayPlaceholder')} />
           <button type="submit" aria-label="보내기">
             💬
           </button>
         </form>
         <button className="build" onClick={() => setBuilding(true)} disabled={!me}>
-          {mine ? '🛠 내 놀이기구 고치기' : '🏗 내 프로젝트로 놀이기구 세우기'}
+          {mine ? t('edit') : t('build')}
         </button>
       </footer>
 

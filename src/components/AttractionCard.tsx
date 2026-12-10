@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import type { Attraction } from '../lib/supabase'
 
 type Props = {
@@ -18,15 +19,15 @@ export function AttractionCard({ attraction: a, cheered, onCheer, onClose }: Pro
         <div className="actions">
           {a.link && (
             <a className="btn" href={a.link} target="_blank" rel="noopener noreferrer">
-              🎟 탑승하기
+              {t('ride')}
             </a>
           )}
           <button className="btn primary" disabled={cheered} onClick={onCheer}>
-            {cheered ? '응원 완료 ✓' : '🎉 응원하기'} · {a.cheer_count}
+            {cheered ? t('cheered') : t('cheer')} · {a.cheer_count}
           </button>
         </div>
         <button className="link-btn" onClick={onClose}>
-          닫기
+          {t('close')}
         </button>
       </div>
     </div>
