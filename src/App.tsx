@@ -10,6 +10,7 @@ import { AttractionCard } from './components/AttractionCard'
 import { ParkStaff } from './components/Npc'
 import { Landmarks, LandmarkCard, type Landmark } from './components/Landmarks'
 import { Decor } from './components/Decor'
+import { Ambient } from './components/Ambient'
 import { InviteQR } from './components/InviteQR'
 import { Fireworks, type Burst } from './components/Fireworks'
 import { BigPanel } from './components/BigPanel'
@@ -135,6 +136,16 @@ export default function App() {
       setShowtime(false)
     }, 6000)
   }
+
+  // ambient fireworks so the park never looks still
+  useEffect(() => {
+    const tm = setInterval(() => {
+      if (document.hidden || showtimeRef.current) return
+      burstAtWorld(200 + Math.random() * (PARK.width - 400), 120 + Math.random() * 380)
+    }, SCREEN ? 5000 : 9000)
+    return () => clearInterval(tm)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // expire stale charges so the gauge drains
   useEffect(() => {
@@ -282,6 +293,7 @@ export default function App() {
       onClick={SCREEN ? undefined : onParkTap}
     >
       <Decor />
+      <Ambient />
       <div className="ground road-h" />
       <div className="ground road-v" />
       <div className="plaza">⛲</div>

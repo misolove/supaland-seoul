@@ -189,3 +189,40 @@
 .landmark .landmark-sign { background: var(--night); color: var(--green); border-color: var(--green); font-size: 13px; }
 .landmark-here { background: #eefaf3; border-radius: 10px; padding: 8px 10px; font-size: 14px; }
 .name.staff { background: #6b4bd6; }
+
+/* ---- dynamic park ---- */
+.world { overflow: hidden; }
+.ambient { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.train { position: absolute; top: 535px; left: -320px; font-size: 52px; white-space: nowrap; animation: trainH 14s linear infinite; filter: drop-shadow(0 4px 2px rgba(0,0,0,.2)); }
+@keyframes trainH { to { transform: translateX(2000px); } }
+.train-v { top: -80px; left: 775px; font-size: 50px; animation: trainV 11s linear infinite; animation-delay: 4s; }
+@keyframes trainV { to { transform: translateY(1300px); } }
+.bird { position: absolute; font-size: 34px; animation: fly 16s linear infinite; }
+.b1 { top: 160px; left: -60px; }
+.b2 { top: 760px; left: -60px; animation-duration: 21s; animation-delay: 6s; }
+.b3 { top: 360px; left: -60px; animation-duration: 18s; animation-delay: 11s; }
+@keyframes fly { 0% { transform: translate(0,0); } 25% { transform: translate(420px,-40px); } 50% { transform: translate(840px,30px); } 75% { transform: translate(1260px,-30px); } 100% { transform: translate(1720px,0); } }
+.rise { position: absolute; top: 1150px; font-size: 40px; animation: rise 9s ease-in infinite; }
+@keyframes rise { 0% { transform: translate(0,0); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(30px,-600px); } 100% { transform: translate(-20px,-1250px); opacity: .8; } }
+.sparkle { position: absolute; font-size: 28px; animation: twinkle 2.4s ease-in-out infinite; }
+.s1 { left: 300px; top: 300px; } .s2 { left: 1300px; top: 380px; animation-delay: .8s; } .s3 { left: 420px; top: 880px; animation-delay: 1.5s; } .s4 { left: 1200px; top: 960px; animation-delay: 2s; }
+@keyframes twinkle { 0%,100% { transform: scale(.4) rotate(0); opacity: .2; } 50% { transform: scale(1.3) rotate(90deg); opacity: 1; } }
+.decor { animation: none; }
+.d-tree { transform-origin: bottom center; animation: sway 3.2s ease-in-out infinite; }
+.d-lantern { transform-origin: top center; animation: swing 2.2s ease-in-out infinite; }
+.d-balloon { animation: bob 2.4s ease-in-out infinite; }
+.d-flower { animation: bounceY 1.8s ease-in-out infinite; }
+@keyframes sway { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes swing { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes bounceY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+/* rides and landmarks move */
+.attraction .attraction-icon { animation: ride 2.6s ease-in-out infinite; }
+.attraction:nth-of-type(2n) .attraction-icon { animation-duration: 2s; animation-delay: .4s; }
+.attraction:nth-of-type(3n) .attraction-icon { animation-name: rideSpin; animation-duration: 3.4s; }
+@keyframes ride { 0%,100% { transform: translateY(0) rotate(-6deg) scale(1); } 50% { transform: translateY(-10px) rotate(6deg) scale(1.08); } }
+@keyframes rideSpin { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(1.1); } 100% { transform: rotate(360deg) scale(1); } }
+.landmark .attraction-icon { animation: ride 3s ease-in-out infinite; }
+.plaza { animation: bounceY 1.4s ease-in-out infinite; }
+.gate { animation: gateGlow 1.6s ease-in-out infinite; }
+@keyframes gateGlow { 50% { box-shadow: 0 4px 0 #a52d3a, 0 0 24px 6px rgba(255,200,80,.8); } }
+@media (prefers-reduced-motion: reduce) { .ambient, .decor, .attraction-icon, .plaza, .gate { animation: none !important; } }

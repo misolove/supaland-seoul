@@ -42,7 +42,9 @@ export function Decor() {
         <span
           key={i}
           aria-hidden
+          className={'decor d-' + ({ '🌳': 'tree', '🌲': 'tree', '🌷': 'flower', '🏮': 'lantern', '🎈': 'balloon', '🍦': 'flower', '🪑': 'still' } as Record<string, string>)[d.e]}
           style={{
+            animationDelay: `${(i * 0.37) % 3}s`,
             position: 'absolute',
             left: d.x,
             top: d.y,
