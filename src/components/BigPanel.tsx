@@ -16,8 +16,8 @@ export function BigPanel({ headcount, rides, total }: Props) {
   return (
     <aside className="big-panel">
       <div className="big-brand">🎡 SupaLand</div>
-      <p className="big-tag">Every Builder Day project becomes a ride</p>
-      <p className="big-tag ko">오늘 만든 프로젝트가 놀이기구가 되는 실시간 놀이공원</p>
+      <p className="big-tag">Everyone in this room, in one live park</p>
+      <p className="big-tag ko">이 방의 모두가 한 공원에. 프로젝트는 놀이기구가 돼요</p>
       {qr && <img className="big-qr" src={qr} alt="Scan to join SupaLand" />}
       <div className="big-url">{url.replace(/^https?:\/\//, '')}</div>
       <p className="big-cta">Scan → pick an avatar → open your ride 🎢</p>

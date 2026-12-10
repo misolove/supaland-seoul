@@ -1,4 +1,4 @@
-import { t, lang, switchLang, openedNotice } from './lib/i18n'
+import { t, lang, switchLang, openedNotice, QUICK_LINES } from './lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, clamp, distance, PARK, WALK_SPEED, type Attraction, type Guest } from './lib/supabase'
 import { useAttractions, myCheers } from './hooks/useAttractions'
@@ -309,7 +309,20 @@ export default function App() {
       ))}
 
       {Object.values(guests).map((g) => (
-        <Avatar key={g.id} guest={g} says={speech[g.id]?.text} />
+        <Avatar
+          key={g.id}
+          guest={g}
+          says={speech[g.id]?.text}
+          onTap={
+            SCREEN
+              ? undefined
+              : () => {
+                  const theirs = attractions.find((a) => a.builder === g.id)
+                  if (theirs) visit(theirs)
+                  else announce(`${g.look} ${g.nick} ${t('noRide')}`)
+                }
+          }
+        />
       ))}
       <Npc />
       {me && !SCREEN && <Avatar guest={me} says={speech[me.id]?.text} self />}
@@ -375,6 +388,13 @@ export default function App() {
       </aside>
 
       <footer className="dock">
+        <div className="quick">
+          {QUICK_LINES[lang].map((line) => (
+            <button key={line} onClick={() => say(line)}>
+              {line}
+            </button>
+          ))}
+        </div>
         <div className="emotes">
           <button className="charge-btn" onClick={() => me && charge(me.id)} aria-label="fireworks charge">
             🎆

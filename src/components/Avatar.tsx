@@ -1,10 +1,11 @@
 import { t } from '../lib/i18n'
 import type { Guest } from '../lib/supabase'
 
-export function Avatar({ guest, says, self }: { guest: Guest; says?: string; self?: boolean }) {
+export function Avatar({ guest, says, self, onTap }: { guest: Guest; says?: string; self?: boolean; onTap?: () => void }) {
   return (
     <div
-      className={'avatar' + (self ? ' me' : '')}
+      className={'avatar' + (self ? ' me' : '') + (onTap ? ' tappable' : '')}
+      onClick={onTap}
       style={{ left: guest.x, top: guest.y, transition: `left ${guest.walk}s linear, top ${guest.walk}s linear` }}
     >
       {says && <div className="bubble">{says}</div>}

@@ -24,7 +24,8 @@ export function switchLang() {
 }
 
 const dict = {
-  tagline: { ko: '오늘 만든 프로젝트가 놀이기구가 되는 실시간 놀이공원', en: 'A live park where every Builder Day project becomes a ride' },
+  tagline: { ko: '이 방의 모두가 한 공원에. 오늘 만든 프로젝트가 놀이기구가 돼요', en: 'Everyone in this room, in one live park. Every project becomes a ride' },
+  noRide: { ko: '님은 아직 놀이기구가 없어요. 세워보라고 말해주세요!', en: 'has no ride yet. Tell them to open one!' },
   nickPlaceholder: { ko: '닉네임 (실명 아니어도 OK)', en: 'Nickname (no real name needed)' },
   enter: { ko: '입장하기 →', en: 'Enter the park →' },
   lobbyHint: { ko: '사진 없이 아바타만 써요 · 가입 없이 익명 입장', en: 'Avatars only, no photos · anonymous, no sign-up' },
@@ -66,6 +67,11 @@ const dict = {
   inviteHint: { ko: '카메라로 QR을 스캔하면 바로 입장해요', en: 'Scan the QR code with your camera to join' },
   inviteQrAlt: { ko: '입장 QR 코드', en: 'QR code to join' },
 } satisfies Record<string, Record<Lang, string>>
+
+export const QUICK_LINES: Record<Lang, string[]> = {
+  en: ['My demo only works on localhost 😅', 'Vote for me pls 🥺', 'Who has pizza? 🍕', 'AI wrote all my code 🤖', 'Come ride my project! 🎢', 'RLS is my love language 💚'],
+  ko: ['내 데모는 localhost에서만 돼요 😅', '투표 부탁해요 🥺', '피자 어디 있어요? 🍕', '코드는 AI가 다 짰어요 🤖', '내 놀이기구 타러 와요! 🎢', 'RLS가 제 사랑의 언어예요 💚'],
+}
 
 export function t(key: keyof typeof dict) {
   return dict[key][lang]
