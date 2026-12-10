@@ -7,6 +7,10 @@ import { Lobby } from './components/Lobby'
 import { Avatar } from './components/Avatar'
 import { BuildSheet } from './components/BuildSheet'
 import { AttractionCard } from './components/AttractionCard'
+import { Npc } from './components/Npc'
+import { Decor } from './components/Decor'
+import { InviteQR } from './components/InviteQR'
+import { Fireworks, type Burst } from './components/Fireworks'
 import './App.css'
 
 const EMOTES = ['👋', '🎉', '💃', '🙌', '❤️', '🔥']
@@ -29,6 +33,7 @@ export default function App() {
   const [draft, setDraft] = useState('')
   const [cheered, setCheered] = useState<Set<string>>(new Set())
   const [notice, setNotice] = useState<string | null>(null)
+  const [bursts, setBursts] = useState<Burst[]>([])
   const worldRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<HTMLDivElement>(null)
 
@@ -38,7 +43,21 @@ export default function App() {
   }
 
   const attractions = useAttractions((a) => announce(openedNotice(a.icon, a.builder_name, a.name)))
-  const { guests, speech, step, speak } = usePark(me)
+  const attractionsRef = useRef(attractions)
+  attractionsRef.current = attractions
+
+  // A cheer anywhere sets off fireworks over that ride on every screen (Realtime Broadcast)
+  function burstOver(attractionId: string) {
+    const a = attractionsRef.current.find((r) => r.id === attractionId)
+    const world = worldRef.current
+    if (!a || !world) return
+    const r = world.getBoundingClientRect()
+    const id = `${attractionId}-${Date.now()}-${Math.random()}`
+    setBursts((b) => [...b.slice(-8), { id, x: r.left + a.pos_x, y: r.top + a.pos_y - 30 }])
+    setTimeout(() => setBursts((b) => b.filter((x) => x.id !== id)), 2000)
+  }
+
+  const { guests, speech, step, speak, firework } = usePark(me, burstOver)
 
   // Anonymous sign-in: every visitor gets a real auth.uid() without a form
   useEffect(() => {
@@ -96,6 +115,7 @@ export default function App() {
     const { error } = await supabase.from('cheers').insert({ attraction_id: a.id })
     if (error && error.code !== '23505') announce(t('cheerFailed') + error.message)
     say(`${a.icon} ${a.name} ${t('best')} 🎉`)
+    firework(a.id)
   }
 
   const mine = useMemo(() => attractions.find((a) => a.builder === userId) ?? null, [attractions, userId])
@@ -133,12 +153,14 @@ export default function App() {
           <span>
             <b>{attractions.length}</b>{t('rides')}
           </span>
+          <InviteQR />
           <button className="lang" onClick={switchLang}>{lang === 'ko' ? 'EN' : '한'}</button>
         </div>
       </header>
 
       <div className="view" ref={viewRef}>
         <div className="world" ref={worldRef} style={{ width: PARK.width, height: PARK.height }} onClick={onParkTap}>
+          <Decor />
           <div className="ground road-h" />
           <div className="ground road-v" />
           <div className="plaza">⛲</div>
@@ -170,6 +192,7 @@ export default function App() {
           {Object.values(guests).map((g) => (
             <Avatar key={g.id} guest={g} says={speech[g.id]?.text} />
           ))}
+          <Npc />
           {me && <Avatar guest={me} says={speech[me.id]?.text} self />}
         </div>
       </div>
@@ -227,6 +250,7 @@ export default function App() {
         />
       )}
 
+      <Fireworks bursts={bursts} />
       {notice && <div className="notice">{notice}</div>}
       <div className="unofficial">Unofficial fan project · not affiliated with Supabase</div>
     </div>

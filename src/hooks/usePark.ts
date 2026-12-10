@@ -8,7 +8,9 @@ type Speech = { text: string; at: number }
  * The live park: Presence says who is here, Broadcast carries footsteps and speech.
  * Nothing here touches the database, so it stays fast.
  */
-export function usePark(me: Guest | null) {
+export function usePark(me: Guest | null, onFirework?: (attractionId: string) => void) {
+  const fireRef = useRef(onFirework)
+  fireRef.current = onFirework
   const [guests, setGuests] = useState<Record<string, Guest>>({})
   const [speech, setSpeech] = useState<Record<string, Speech>>({})
   const channel = useRef<RealtimeChannel | null>(null)
@@ -40,6 +42,7 @@ export function usePark(me: Guest | null) {
           return { ...prev, [g.id]: { ...g, x: payload.x, y: payload.y, walk: distance(g, payload) / WALK_SPEED } }
         })
       })
+      .on('broadcast', { event: 'firework' }, ({ payload }) => fireRef.current?.(payload.attractionId))
       .on('broadcast', { event: 'speak' }, ({ payload }) => {
         setSpeech((s) => ({ ...s, [payload.id]: { text: payload.text, at: Date.now() } }))
       })
@@ -77,5 +80,10 @@ export function usePark(me: Guest | null) {
     channel.current?.send({ type: 'broadcast', event: 'speak', payload: { id, text } })
   }, [])
 
-  return { guests, speech, step, speak }
+  const firework = useCallback((attractionId: string) => {
+    fireRef.current?.(attractionId)
+    channel.current?.send({ type: 'broadcast', event: 'firework', payload: { attractionId } })
+  }, [])
+
+  return { guests, speech, step, speak, firework }
 }

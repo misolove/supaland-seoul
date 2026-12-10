@@ -131,3 +131,6 @@
 .stack-item b { color: var(--green); font-size: 13px; }
 .dim { color: rgba(255,255,255,.75); text-align: center; font-size: 14px; }
 .dim.small { font-size: 11px; margin-top: 14px; }
+.hud .btn { padding: 3px 10px; font-size: 12px; border-color: rgba(255,255,255,.5); background: transparent; color: #fff; }
+.counts { align-items: center; }
+@media (max-width: 640px) { .hud .btn { padding: 3px 6px; font-size: 11px; } .counts > span:nth-child(2) { display: none; } }
