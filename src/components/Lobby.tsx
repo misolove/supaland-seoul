@@ -2,6 +2,10 @@ import { t, lang, switchLang } from '../lib/i18n'
 import type { Attraction } from '../lib/supabase'
 import { useState } from 'react'
 
+const ADJ = ['Sleepy', 'Turbo', 'Cosmic', 'Sneaky', 'Happy', 'Pixel', 'Spicy', 'Lucky', 'Fuzzy', 'Mighty']
+const NOUN = ['Fox', 'Panda', 'Coder', 'Rocket', 'Tiger', 'Unicorn', 'Penguin', 'Koala', 'Bunny', 'Bot']
+const funName = () => `${ADJ[Math.floor(Math.random() * ADJ.length)]} ${NOUN[Math.floor(Math.random() * NOUN.length)]}`
+
 export const LOOKS = ['🦊', '🐼', '🐸', '🐯', '🐙', '🦄', '🐧', '🐨', '🦁', '🐰', '🤖', '👾']
 
 const HOW = {
@@ -30,7 +34,7 @@ const STACK = [
 type Props = { onEnter: (nick: string, look: string) => void; rides: Attraction[] }
 
 export function Lobby({ onEnter, rides }: Props) {
-  const [nick, setNick] = useState('')
+  const [nick, setNick] = useState(funName)
   const [look, setLook] = useState(() => LOOKS[Math.floor(Math.random() * LOOKS.length)])
 
   return (
@@ -54,7 +58,7 @@ export function Lobby({ onEnter, rides }: Props) {
             if (n) onEnter(n, look)
           }}
         >
-          <input autoFocus value={nick} maxLength={24} onChange={(e) => setNick(e.target.value)} placeholder={t('nickPlaceholder')} />
+          <input value={nick} onFocus={(e) => e.target.select()} maxLength={24} onChange={(e) => setNick(e.target.value)} placeholder={t('nickPlaceholder')} />
           <button type="submit" disabled={!nick.trim()}>
             {t('enter')}
           </button>

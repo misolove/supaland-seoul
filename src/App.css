@@ -164,3 +164,17 @@
 .big-foot { margin-top: auto; font-size: 11px; opacity: .6; }
 .big-notice { font-size: 22px; padding: 14px 22px; top: 24px; }
 .big .attraction { cursor: default; }
+
+/* group fireworks charge */
+.charge-btn { background: linear-gradient(135deg, #ff5f6d, #ffc371) !important; animation: pulse 1.6s ease-in-out infinite; }
+.gauge { position: fixed; top: 110px; left: 50%; transform: translateX(-50%); z-index: 16; background: rgba(15,31,23,.92); color: #fff; border: 2px solid #ffc371; border-radius: 14px; padding: 8px 14px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.gauge b { color: #ffc371; }
+.gauge-bar { width: 90px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.2); overflow: hidden; display: inline-block; }
+.gauge-bar span { display: block; height: 100%; background: linear-gradient(90deg, #ff5f6d, #ffc371); transition: width .3s; }
+.gauge.boom { font-size: 22px; border-color: var(--green); animation: pop .3s ease-out; }
+.big .gauge { top: 90px; left: 37%; font-size: 22px; }
+.big .gauge-bar { width: 180px; height: 12px; }
+/* realtime meter */
+.rt-meter { position: fixed; right: 8px; bottom: 64px; z-index: 5; font-size: 10px; color: #fff; background: rgba(15,31,23,.75); padding: 3px 8px; border-radius: 8px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.big .rt-meter { bottom: 12px; left: 12px; right: auto; font-size: 14px; padding: 6px 12px; }
+@media (max-width: 640px) { .rt-meter { bottom: 110px; } .gauge { top: 70px; font-size: 12px; } }

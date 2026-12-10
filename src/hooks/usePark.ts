@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase, distance, WALK_SPEED, type Guest } from '../lib/supabase'
+import { bump } from '../lib/stats'
 
 type Speech = { text: string; at: number }
 
@@ -12,6 +13,7 @@ type ParkEvents = {
   onFirework?: (attractionId: string) => void
   onJoin?: (nick: string, look: string) => void
   onSpeak?: (id: string, text: string) => void
+  onCharge?: (id: string) => void
   /** big-screen spectator: listen to everything, never appear as a guest */
   watchOnly?: boolean
 }
@@ -35,6 +37,7 @@ export function usePark(me: Guest | null, events: ParkEvents = {}) {
     const subscribedAt = Date.now()
 
     ch.on('presence', { event: 'sync' }, () => {
+      bump('presence')
       const state = ch.presenceState<Omit<Guest, 'walk'>>()
       setGuests((prev) => {
         const next: Record<string, Guest> = {}
@@ -46,7 +49,12 @@ export function usePark(me: Guest | null, events: ParkEvents = {}) {
         return next
       })
     })
+      .on('broadcast', { event: 'charge' }, ({ payload }) => {
+        bump('broadcast')
+        eventsRef.current.onCharge?.(payload.id)
+      })
       .on('broadcast', { event: 'step' }, ({ payload }) => {
+        bump('broadcast')
         setGuests((prev) => {
           const g = prev[payload.id]
           if (!g) return prev
@@ -59,8 +67,12 @@ export function usePark(me: Guest | null, events: ParkEvents = {}) {
         const p = newPresences[newPresences.length - 1] as unknown as Guest | undefined
         if (p?.nick) eventsRef.current.onJoin?.(p.nick, p.look)
       })
-      .on('broadcast', { event: 'firework' }, ({ payload }) => fireRef.current?.(payload.attractionId))
+      .on('broadcast', { event: 'firework' }, ({ payload }) => {
+        bump('broadcast')
+        fireRef.current?.(payload.attractionId)
+      })
       .on('broadcast', { event: 'speak' }, ({ payload }) => {
+        bump('broadcast')
         setSpeech((s) => ({ ...s, [payload.id]: { text: payload.text, at: Date.now() } }))
         eventsRef.current.onSpeak?.(payload.id, payload.text)
       })
@@ -104,5 +116,10 @@ export function usePark(me: Guest | null, events: ParkEvents = {}) {
     channel.current?.send({ type: 'broadcast', event: 'firework', payload: { attractionId } })
   }, [])
 
-  return { guests, speech, step, speak, firework }
+  const charge = useCallback((id: string) => {
+    eventsRef.current.onCharge?.(id)
+    channel.current?.send({ type: 'broadcast', event: 'charge', payload: { id } })
+  }, [])
+
+  return { guests, speech, step, speak, firework, charge }
 }

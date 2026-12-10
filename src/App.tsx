@@ -12,6 +12,10 @@ import { Decor } from './components/Decor'
 import { InviteQR } from './components/InviteQR'
 import { Fireworks, type Burst } from './components/Fireworks'
 import { BigPanel } from './components/BigPanel'
+import { useRealtimeStats } from './lib/stats'
+
+const CHARGE_GOAL = 4
+const CHARGE_WINDOW = 12000
 import './App.css'
 
 const EMOTES = ['👋', '🎉', '💃', '🙌', '❤️', '🔥']
@@ -33,6 +37,10 @@ export default function App() {
   const [profile, setProfile] = useState(savedProfile)
   const [me, setMe] = useState<Guest | null>(() => (SCREEN ? { id: SCREEN_ID, nick: 'screen', look: '📺', x: 0, y: 0, walk: 0 } : null))
   const [scale, setScale] = useState(1)
+  const [chargers, setChargers] = useState<Record<string, number>>({})
+  const [showtime, setShowtime] = useState(false)
+  const showtimeRef = useRef(false)
+  const rt = useRealtimeStats()
   const stageRef = useRef<HTMLDivElement>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [building, setBuilding] = useState(false)
@@ -96,7 +104,50 @@ export default function App() {
     setTimeout(() => setFloats((f) => f.filter((x) => !batch.some((b) => b.id === x.id))), 2200)
   }
 
-  const { guests, speech, step, speak, firework } = usePark(me, {
+  // Everyone taps 🎆 together: when CHARGE_GOAL different people charge within the window, the whole park lights up
+  function onCharge(id: string) {
+    if (showtimeRef.current) return
+    const now = Date.now()
+    setChargers((prev) => {
+      const next: Record<string, number> = {}
+      for (const [k, at] of Object.entries(prev)) if (now - at < CHARGE_WINDOW) next[k] = at
+      next[id] = now
+      if (Object.keys(next).length >= CHARGE_GOAL) {
+        setTimeout(megaShow, 0)
+        return {}
+      }
+      return next
+    })
+  }
+
+  function megaShow() {
+    if (showtimeRef.current) return
+    showtimeRef.current = true
+    setShowtime(true)
+    announce(t('megaShow'))
+    for (let i = 0; i < 18; i++) {
+      setTimeout(() => burstAtWorld(150 + Math.random() * (PARK.width - 300), 120 + Math.random() * (PARK.height - 300)), i * 220)
+    }
+    setTimeout(() => {
+      showtimeRef.current = false
+      setShowtime(false)
+    }, 6000)
+  }
+
+  // expire stale charges so the gauge drains
+  useEffect(() => {
+    const tm = setInterval(() => {
+      setChargers((prev) => {
+        const now = Date.now()
+        const kept = Object.entries(prev).filter(([, at]) => now - at < CHARGE_WINDOW)
+        return kept.length === Object.keys(prev).length ? prev : Object.fromEntries(kept)
+      })
+    }, 1000)
+    return () => clearInterval(tm)
+  }, [])
+
+  const { guests, speech, step, speak, firework, charge } = usePark(me, {
+    onCharge,
     onFirework: burstOver,
     onJoin: (nick, look) => {
       announce(`${look} ${nick} ${t('joined')}`)
@@ -171,6 +222,26 @@ export default function App() {
   const open = attractions.find((a) => a.id === openId) ?? null
   const ranking = useMemo(() => [...attractions].sort((a, b) => b.cheer_count - a.cheer_count).slice(0, 5), [attractions])
   const headcount = Object.keys(guests).length + (me && !SCREEN ? 1 : 0)
+  const charged = Object.keys(chargers).length
+  const gauge = (charged > 0 || showtime) && (
+    <div className={'gauge' + (showtime ? ' boom' : '')}>
+      {showtime ? (
+        t('megaShow')
+      ) : (
+        <>
+          🎆 {t('chargeTitle')} <b>{charged}/{CHARGE_GOAL}</b>
+          <span className="gauge-bar">
+            <span style={{ width: `${(charged / CHARGE_GOAL) * 100}%` }} />
+          </span>
+        </>
+      )}
+    </div>
+  )
+  const meter = (
+    <div className="rt-meter" title="Supabase Realtime events seen by this screen">
+      ⚡ Realtime · Presence {headcount} · Broadcast {rt.broadcast} · DB changes {rt.db}
+    </div>
+  )
 
   // Big screen: fit the whole park next to the QR panel
   useEffect(() => {
@@ -258,6 +329,8 @@ export default function App() {
         </div>
         <BigPanel headcount={headcount} rides={ranking} total={attractions.length} />
         <Fireworks bursts={bursts} />
+        {gauge}
+        {meter}
         {notice && <div className="notice big-notice">{notice}</div>}
       </div>
     )
@@ -303,6 +376,9 @@ export default function App() {
 
       <footer className="dock">
         <div className="emotes">
+          <button className="charge-btn" onClick={() => me && charge(me.id)} aria-label="fireworks charge">
+            🎆
+          </button>
           {EMOTES.map((e) => (
             <button key={e} onClick={() => say(e)} aria-label={`이모트 ${e}`}>
               {e}
@@ -342,6 +418,8 @@ export default function App() {
       )}
 
       <Fireworks bursts={bursts} />
+      {gauge}
+      {meter}
       {notice && <div className="notice">{notice}</div>}
       <div className="unofficial">Unofficial fan project · not affiliated with Supabase</div>
     </div>

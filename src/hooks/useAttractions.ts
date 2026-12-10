@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase, type Attraction } from '../lib/supabase'
+import { bump } from '../lib/stats'
 
 /** Attractions live in Postgres; Postgres Changes keeps every screen in sync. */
 export function useAttractions(onOpened: (a: Attraction) => void) {
@@ -16,6 +17,7 @@ export function useAttractions(onOpened: (a: Attraction) => void) {
     const channel = supabase
       .channel('attractions-feed')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attractions' }, (change) => {
+        bump('db')
         if (change.eventType === 'DELETE') {
           const gone = (change.old as Attraction).id
           setList((l) => l.filter((a) => a.id !== gone))
