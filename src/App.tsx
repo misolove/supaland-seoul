@@ -11,6 +11,7 @@ import { Npc } from './components/Npc'
 import { Decor } from './components/Decor'
 import { InviteQR } from './components/InviteQR'
 import { Fireworks, type Burst } from './components/Fireworks'
+import { BigPanel } from './components/BigPanel'
 import './App.css'
 
 const EMOTES = ['👋', '🎉', '💃', '🙌', '❤️', '🔥']
@@ -24,10 +25,15 @@ function savedProfile(): { nick: string; look: string } | null {
   }
 }
 
+const SCREEN = new URLSearchParams(location.search).has('screen')
+const SCREEN_ID = `screen-${Math.random().toString(36).slice(2, 8)}`
+
 export default function App() {
   const [userId, setUserId] = useState<string | null>(null)
   const [profile, setProfile] = useState(savedProfile)
-  const [me, setMe] = useState<Guest | null>(null)
+  const [me, setMe] = useState<Guest | null>(() => (SCREEN ? { id: SCREEN_ID, nick: 'screen', look: '📺', x: 0, y: 0, walk: 0 } : null))
+  const [scale, setScale] = useState(1)
+  const stageRef = useRef<HTMLDivElement>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [building, setBuilding] = useState(false)
   const [draft, setDraft] = useState('')
@@ -53,8 +59,9 @@ export default function App() {
     const world = worldRef.current
     if (!a || !world) return
     const r = world.getBoundingClientRect()
+    const k = r.width / PARK.width
     const id = `${attractionId}-${Date.now()}-${Math.random()}`
-    setBursts((b) => [...b.slice(-8), { id, x: r.left + a.pos_x, y: r.top + a.pos_y - 30 }])
+    setBursts((b) => [...b.slice(-8), { id, x: r.left + a.pos_x * k, y: r.top + (a.pos_y - 30) * k }])
     setTimeout(() => setBursts((b) => b.filter((x) => x.id !== id)), 2000)
   }
 
@@ -62,8 +69,9 @@ export default function App() {
     const world = worldRef.current
     if (!world) return
     const r = world.getBoundingClientRect()
+    const k = r.width / PARK.width
     const id = `w-${Date.now()}-${Math.random()}`
-    setBursts((b) => [...b.slice(-8), { id, x: r.left + x, y: r.top + y }])
+    setBursts((b) => [...b.slice(-8), { id, x: r.left + x * k, y: r.top + y * k }])
     setTimeout(() => setBursts((b) => b.filter((x) => x.id !== id)), 2000)
   }
 
@@ -95,11 +103,13 @@ export default function App() {
       burstAtWorld(805, 1010)
     },
     onSpeak: react,
+    watchOnly: SCREEN,
   })
   guestsRef.current = guests
 
   // Anonymous sign-in: every visitor gets a real auth.uid() without a form
   useEffect(() => {
+    if (SCREEN) return
     supabase.auth.getSession().then(async ({ data }) => {
       if (data.session) return setUserId(data.session.user.id)
       const { data: s, error } = await supabase.auth.signInAnonymously()
@@ -160,9 +170,21 @@ export default function App() {
   const mine = useMemo(() => attractions.find((a) => a.builder === userId) ?? null, [attractions, userId])
   const open = attractions.find((a) => a.id === openId) ?? null
   const ranking = useMemo(() => [...attractions].sort((a, b) => b.cheer_count - a.cheer_count).slice(0, 5), [attractions])
-  const headcount = Object.keys(guests).length + (me ? 1 : 0)
+  const headcount = Object.keys(guests).length + (me && !SCREEN ? 1 : 0)
 
-  if (!profile) {
+  // Big screen: fit the whole park next to the QR panel
+  useEffect(() => {
+    if (!SCREEN) return
+    const fit = () => {
+      const el = stageRef.current
+      if (el) setScale(Math.min(el.clientWidth / PARK.width, el.clientHeight / PARK.height))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+
+  if (!profile && !SCREEN) {
     return (
       <Lobby
         rides={attractions}
@@ -176,6 +198,68 @@ export default function App() {
           setProfile(p)
         }}
       />
+    )
+  }
+
+  const park = (
+    <div
+      className="world"
+      ref={worldRef}
+      style={{ width: PARK.width, height: PARK.height, ...(SCREEN ? { transform: `scale(${scale})`, transformOrigin: 'top left' } : {}) }}
+      onClick={SCREEN ? undefined : onParkTap}
+    >
+      <Decor />
+      <div className="ground road-h" />
+      <div className="ground road-v" />
+      <div className="plaza">⛲</div>
+      <div className="gate">🎪 SUPALAND</div>
+
+      {attractions.length === 0 && (
+        <div className="empty-sign">
+          {t('empty1')}
+          <br />
+          {t('empty2')}
+        </div>
+      )}
+
+      {attractions.map((a) => (
+        <button
+          key={a.id}
+          className={'attraction' + (a.builder === userId ? ' mine' : '')}
+          style={{ left: a.pos_x, top: a.pos_y }}
+          onClick={() => !SCREEN && visit(a)}
+        >
+          <span className="attraction-icon" style={{ fontSize: 46 + Math.min(a.cheer_count, 25) * 2 }}>
+            {a.icon}
+          </span>
+          <span className="sign">{a.name}</span>
+          {a.cheer_count > 0 && <span className="cheers">🎉 {a.cheer_count}</span>}
+        </button>
+      ))}
+
+      {Object.values(guests).map((g) => (
+        <Avatar key={g.id} guest={g} says={speech[g.id]?.text} />
+      ))}
+      <Npc />
+      {me && !SCREEN && <Avatar guest={me} says={speech[me.id]?.text} self />}
+      {floats.map((f) => (
+        <span key={f.id} className="float-emoji" style={{ left: f.x, top: f.y, animationDelay: `${f.delay}ms`, ['--dx' as string]: `${f.dx}px` }}>
+          {f.e}
+        </span>
+      ))}
+    </div>
+  )
+
+  if (SCREEN) {
+    return (
+      <div className="big">
+        <div className="big-stage" ref={stageRef}>
+          <div style={{ width: PARK.width * scale, height: PARK.height * scale, overflow: 'hidden' }}>{park}</div>
+        </div>
+        <BigPanel headcount={headcount} rides={ranking} total={attractions.length} />
+        <Fireworks bursts={bursts} />
+        {notice && <div className="notice big-notice">{notice}</div>}
+      </div>
     )
   }
 
@@ -201,47 +285,7 @@ export default function App() {
       </header>
 
       <div className="view" ref={viewRef}>
-        <div className="world" ref={worldRef} style={{ width: PARK.width, height: PARK.height }} onClick={onParkTap}>
-          <Decor />
-          <div className="ground road-h" />
-          <div className="ground road-v" />
-          <div className="plaza">⛲</div>
-          <div className="gate">🎪 SUPALAND</div>
-
-          {attractions.length === 0 && (
-            <div className="empty-sign">
-              {t('empty1')}
-              <br />
-              {t('empty2')}
-            </div>
-          )}
-
-          {attractions.map((a) => (
-            <button
-              key={a.id}
-              className={'attraction' + (a.builder === userId ? ' mine' : '')}
-              style={{ left: a.pos_x, top: a.pos_y }}
-              onClick={() => visit(a)}
-            >
-              <span className="attraction-icon" style={{ fontSize: 46 + Math.min(a.cheer_count, 25) * 2 }}>
-                {a.icon}
-              </span>
-              <span className="sign">{a.name}</span>
-              {a.cheer_count > 0 && <span className="cheers">🎉 {a.cheer_count}</span>}
-            </button>
-          ))}
-
-          {Object.values(guests).map((g) => (
-            <Avatar key={g.id} guest={g} says={speech[g.id]?.text} />
-          ))}
-          <Npc />
-          {me && <Avatar guest={me} says={speech[me.id]?.text} self />}
-          {floats.map((f) => (
-            <span key={f.id} className="float-emoji" style={{ left: f.x, top: f.y, animationDelay: `${f.delay}ms`, ['--dx' as string]: `${f.dx}px` }}>
-              {f.e}
-            </span>
-          ))}
-        </div>
+        {park}
       </div>
 
       <aside className="ranking">
@@ -288,7 +332,7 @@ export default function App() {
       {building && me && (
         <BuildSheet
           mine={mine}
-          builderName={profile.nick}
+          builderName={profile?.nick ?? "builder"}
           spot={{ x: me.x, y: me.y - 70 }}
           onClose={(msg) => {
             setBuilding(false)

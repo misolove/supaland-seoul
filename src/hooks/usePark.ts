@@ -12,6 +12,8 @@ type ParkEvents = {
   onFirework?: (attractionId: string) => void
   onJoin?: (nick: string, look: string) => void
   onSpeak?: (id: string, text: string) => void
+  /** big-screen spectator: listen to everything, never appear as a guest */
+  watchOnly?: boolean
 }
 
 export function usePark(me: Guest | null, events: ParkEvents = {}) {
@@ -63,7 +65,7 @@ export function usePark(me: Guest | null, events: ParkEvents = {}) {
         eventsRef.current.onSpeak?.(payload.id, payload.text)
       })
       .subscribe((status) => {
-        if (status === 'SUBSCRIBED') ch.track({ id: me.id, nick: me.nick, look: me.look, x: me.x, y: me.y })
+        if (status === 'SUBSCRIBED' && !eventsRef.current.watchOnly) ch.track({ id: me.id, nick: me.nick, look: me.look, x: me.x, y: me.y })
       })
 
     return () => {
