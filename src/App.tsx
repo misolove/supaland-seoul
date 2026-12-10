@@ -106,6 +106,7 @@ export default function App() {
   if (!profile) {
     return (
       <Lobby
+        rides={attractions}
         onEnter={(nick, look) => {
           const p = { nick, look }
           try {
