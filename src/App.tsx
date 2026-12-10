@@ -1,122 +1,231 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { supabase, clamp, distance, PARK, WALK_SPEED, type Attraction, type Guest } from './lib/supabase'
+import { useAttractions, myCheers } from './hooks/useAttractions'
+import { usePark } from './hooks/usePark'
+import { Lobby } from './components/Lobby'
+import { Avatar } from './components/Avatar'
+import { BuildSheet } from './components/BuildSheet'
+import { AttractionCard } from './components/AttractionCard'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const EMOTES = ['👋', '🎉', '💃', '🙌', '❤️', '🔥']
+const PROFILE_KEY = 'supaland:profile'
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function savedProfile(): { nick: string; look: string } | null {
+  try {
+    return JSON.parse(localStorage.getItem(PROFILE_KEY) ?? 'null')
+  } catch {
+    return null
+  }
 }
 
-export default App
+export default function App() {
+  const [userId, setUserId] = useState<string | null>(null)
+  const [profile, setProfile] = useState(savedProfile)
+  const [me, setMe] = useState<Guest | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [building, setBuilding] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [cheered, setCheered] = useState<Set<string>>(new Set())
+  const [notice, setNotice] = useState<string | null>(null)
+  const worldRef = useRef<HTMLDivElement>(null)
+  const viewRef = useRef<HTMLDivElement>(null)
+
+  function announce(msg: string) {
+    setNotice(msg)
+    setTimeout(() => setNotice((n) => (n === msg ? null : n)), 3500)
+  }
+
+  const attractions = useAttractions((a) => announce(`${a.icon} ${a.builder_name}님의 "${a.name}" 개장!`))
+  const { guests, speech, step, speak } = usePark(me)
+
+  // Anonymous sign-in: every visitor gets a real auth.uid() without a form
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (data.session) return setUserId(data.session.user.id)
+      const { data: s, error } = await supabase.auth.signInAnonymously()
+      if (error) announce('입장 실패: ' + error.message)
+      else setUserId(s.user!.id)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (userId) myCheers(userId).then(setCheered)
+  }, [userId])
+
+  // Drop me at the entrance once I have both an identity and a look
+  useEffect(() => {
+    if (!userId || !profile || me) return
+    const start = { id: userId, nick: profile.nick, look: profile.look, x: 760 + Math.random() * 90, y: 960 + Math.random() * 40, walk: 0 }
+    setMe(start)
+    requestAnimationFrame(() => {
+      const v = viewRef.current
+      v?.scrollTo({ left: start.x - v.clientWidth / 2, top: start.y - v.clientHeight / 2 })
+    })
+  }, [userId, profile, me])
+
+  function walkTo(x: number, y: number) {
+    if (!me) return
+    const target = { x: clamp(x, 20, PARK.width - 20), y: clamp(y, 50, PARK.height - 10) }
+    const next = { ...me, ...target, walk: distance(me, target) / WALK_SPEED }
+    setMe(next)
+    step(next)
+  }
+
+  function onParkTap(e: React.MouseEvent) {
+    const el = e.target as HTMLElement
+    if (el !== worldRef.current && !el.classList.contains('ground')) return
+    const r = worldRef.current!.getBoundingClientRect()
+    walkTo(e.clientX - r.left, e.clientY - r.top)
+  }
+
+  function say(text: string) {
+    const t = text.trim().slice(0, 80)
+    if (t && me) speak(me.id, t)
+  }
+
+  function visit(a: Attraction) {
+    setOpenId(a.id)
+    walkTo(a.pos_x, a.pos_y + 80)
+  }
+
+  async function cheer(a: Attraction) {
+    if (cheered.has(a.id)) return
+    setCheered((s) => new Set(s).add(a.id))
+    const { error } = await supabase.from('cheers').insert({ attraction_id: a.id })
+    if (error && error.code !== '23505') announce('응원 실패: ' + error.message)
+    say(`${a.icon} ${a.name} 최고! 🎉`)
+  }
+
+  const mine = useMemo(() => attractions.find((a) => a.builder === userId) ?? null, [attractions, userId])
+  const open = attractions.find((a) => a.id === openId) ?? null
+  const ranking = useMemo(() => [...attractions].sort((a, b) => b.cheer_count - a.cheer_count).slice(0, 5), [attractions])
+  const headcount = Object.keys(guests).length + (me ? 1 : 0)
+
+  if (!profile) {
+    return (
+      <Lobby
+        onEnter={(nick, look) => {
+          const p = { nick, look }
+          try {
+            localStorage.setItem(PROFILE_KEY, JSON.stringify(p))
+          } catch {
+            /* private mode: fine */
+          }
+          setProfile(p)
+        }}
+      />
+    )
+  }
+
+  return (
+    <div className="app">
+      <header className="hud">
+        <div className="brand">
+          🎡 SupaLand <span className="pill">Builder Day Seoul</span>
+        </div>
+        <div className="counts">
+          <span>
+            <b>{headcount}</b>명 접속
+          </span>
+          <span>
+            <b>{attractions.length}</b>개 놀이기구
+          </span>
+        </div>
+      </header>
+
+      <div className="view" ref={viewRef}>
+        <div className="world" ref={worldRef} style={{ width: PARK.width, height: PARK.height }} onClick={onParkTap}>
+          <div className="ground road-h" />
+          <div className="ground road-v" />
+          <div className="plaza">⛲</div>
+          <div className="gate">🎪 SUPALAND</div>
+
+          {attractions.length === 0 && (
+            <div className="empty-sign">
+              아직 놀이기구가 없어요
+              <br />
+              첫 번째 개장의 주인공이 되어보세요 👇
+            </div>
+          )}
+
+          {attractions.map((a) => (
+            <button
+              key={a.id}
+              className={'attraction' + (a.builder === userId ? ' mine' : '')}
+              style={{ left: a.pos_x, top: a.pos_y }}
+              onClick={() => visit(a)}
+            >
+              <span className="attraction-icon" style={{ fontSize: 46 + Math.min(a.cheer_count, 25) * 2 }}>
+                {a.icon}
+              </span>
+              <span className="sign">{a.name}</span>
+              {a.cheer_count > 0 && <span className="cheers">🎉 {a.cheer_count}</span>}
+            </button>
+          ))}
+
+          {Object.values(guests).map((g) => (
+            <Avatar key={g.id} guest={g} says={speech[g.id]?.text} />
+          ))}
+          {me && <Avatar guest={me} says={speech[me.id]?.text} self />}
+        </div>
+      </div>
+
+      <aside className="ranking">
+        <h3>🏆 인기 놀이기구</h3>
+        {ranking.length === 0 && <p className="hint">첫 놀이기구를 기다리는 중…</p>}
+        {ranking.map((a, i) => (
+          <button key={a.id} className="rank-row" onClick={() => visit(a)}>
+            <span>{i + 1}</span>
+            <span>{a.icon}</span>
+            <span className="grow">{a.name}</span>
+            <span>🎉{a.cheer_count}</span>
+          </button>
+        ))}
+      </aside>
+
+      <footer className="dock">
+        <div className="emotes">
+          {EMOTES.map((e) => (
+            <button key={e} onClick={() => say(e)} aria-label={`이모트 ${e}`}>
+              {e}
+            </button>
+          ))}
+        </div>
+        <form
+          className="chat"
+          onSubmit={(e) => {
+            e.preventDefault()
+            say(draft)
+            setDraft('')
+          }}
+        >
+          <input value={draft} maxLength={80} onChange={(e) => setDraft(e.target.value)} placeholder="말풍선으로 인사하기…" />
+          <button type="submit" aria-label="보내기">
+            💬
+          </button>
+        </form>
+        <button className="build" onClick={() => setBuilding(true)} disabled={!me}>
+          {mine ? '🛠 내 놀이기구 고치기' : '🏗 내 프로젝트로 놀이기구 세우기'}
+        </button>
+      </footer>
+
+      {open && <AttractionCard attraction={open} cheered={cheered.has(open.id)} onCheer={() => cheer(open)} onClose={() => setOpenId(null)} />}
+
+      {building && me && (
+        <BuildSheet
+          mine={mine}
+          builderName={profile.nick}
+          spot={{ x: me.x, y: me.y - 70 }}
+          onClose={(msg) => {
+            setBuilding(false)
+            if (msg) announce(msg)
+          }}
+        />
+      )}
+
+      {notice && <div className="notice">{notice}</div>}
+      <div className="unofficial">Unofficial fan project · not affiliated with Supabase</div>
+    </div>
+  )
+}
