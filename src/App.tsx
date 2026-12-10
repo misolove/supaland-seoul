@@ -7,7 +7,8 @@ import { Lobby } from './components/Lobby'
 import { Avatar } from './components/Avatar'
 import { BuildSheet } from './components/BuildSheet'
 import { AttractionCard } from './components/AttractionCard'
-import { Npc } from './components/Npc'
+import { ParkStaff } from './components/Npc'
+import { Landmarks, LandmarkCard, type Landmark } from './components/Landmarks'
 import { Decor } from './components/Decor'
 import { InviteQR } from './components/InviteQR'
 import { Fireworks, type Burst } from './components/Fireworks'
@@ -39,6 +40,7 @@ export default function App() {
   const [scale, setScale] = useState(1)
   const [chargers, setChargers] = useState<Record<string, number>>({})
   const [showtime, setShowtime] = useState(false)
+  const [landmark, setLandmark] = useState<Landmark | null>(null)
   const showtimeRef = useRef(false)
   const rt = useRealtimeStats()
   const stageRef = useRef<HTMLDivElement>(null)
@@ -284,6 +286,7 @@ export default function App() {
       <div className="ground road-v" />
       <div className="plaza">⛲</div>
       <div className="gate">🎪 SUPALAND</div>
+      <Landmarks onOpen={SCREEN ? undefined : setLandmark} />
 
       {attractions.length === 0 && (
         <div className="empty-sign">
@@ -324,7 +327,7 @@ export default function App() {
           }
         />
       ))}
-      <Npc />
+      <ParkStaff />
       {me && !SCREEN && <Avatar guest={me} says={speech[me.id]?.text} self />}
       {floats.map((f) => (
         <span key={f.id} className="float-emoji" style={{ left: f.x, top: f.y, animationDelay: `${f.delay}ms`, ['--dx' as string]: `${f.dx}px` }}>
@@ -437,6 +440,7 @@ export default function App() {
         />
       )}
 
+      {landmark && <LandmarkCard landmark={landmark} onClose={() => setLandmark(null)} />}
       <Fireworks bursts={bursts} />
       {gauge}
       {meter}

@@ -18,14 +18,30 @@ const TIPS: Record<Lang, string>[] = [
   { en: 'Rides grow as cheers pile up!', ko: '응원이 쌓이면 놀이기구가 커져요!' },
 ]
 
+const PG_TIPS: Record<Lang, string>[] = [
+  { en: "I'm Pg 🐘. Every ride here is a row in me!", ko: '저는 Pg 🐘. 여기 놀이기구는 전부 제 안의 한 줄이에요!' },
+  { en: 'RLS keeps your ride yours 🔒', ko: 'RLS가 당신 놀이기구를 지켜줘요 🔒' },
+  { en: 'Visit Postgres Plaza up north 🏛', ko: '위쪽 Postgres Plaza에 놀러오세요 🏛' },
+  { en: 'Cheers are counted by a trigger. No cheating! 😎', ko: '응원은 트리거가 세요. 조작 불가! 😎' },
+]
+
+const ROBO_TIPS: Record<Lang, string>[] = [
+  { en: 'Tap 🎆 together for a mega show!', ko: '다 같이 🎆 누르면 대형 불꽃쇼!' },
+  { en: 'Beep! Tap a visitor to see their ride 🤖', ko: '삐빅! 사람을 누르면 그 사람 놀이기구가 보여요 🤖' },
+  { en: 'Ride the Realtime Coaster 🎢', ko: 'Realtime Coaster 타보세요 🎢' },
+  { en: "Don't forget to vote 🗳", ko: '투표 잊지 마세요 🗳' },
+]
+
+type Props = { face?: string; label?: string; start?: { x: number; y: number }; tips?: Record<Lang, string>[]; firstDelay?: number }
+
 const between = (a: number, b: number) => a + Math.random() * (b - a)
 
-export function Npc() {
-  const [spot, setSpot] = useState({ ...START, walk: 0 })
+export function Npc({ face = '⚡', label = 'Bolt ⚡', start = START, tips = TIPS, firstDelay = 1500 }: Props) {
+  const [spot, setSpot] = useState({ ...start, walk: 0 })
   const [tip, setTip] = useState<string | null>(null)
 
   useEffect(() => {
-    let cur = START
+    let cur = start
     let timer: ReturnType<typeof setTimeout>
     const wander = () => {
       const next = {
@@ -39,30 +55,42 @@ export function Npc() {
     }
     timer = setTimeout(wander, 1000)
     return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
     let i = -1 // first line is always the build nudge
     let hide: ReturnType<typeof setTimeout>
     const speakNext = () => {
-      i = (i + 1) % TIPS.length
-      setTip(TIPS[i][lang])
+      i = (i + 1) % tips.length
+      setTip(tips[i][lang])
       hide = setTimeout(() => setTip(null), TALK_FOR)
     }
-    const first = setTimeout(speakNext, 1500)
+    const first = setTimeout(speakNext, firstDelay)
     const talk = setInterval(speakNext, TALK_EVERY)
     return () => {
       clearInterval(talk)
       clearTimeout(first)
       clearTimeout(hide)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (
     <div className="avatar" style={{ left: spot.x, top: spot.y, transition: `left ${spot.walk}s linear, top ${spot.walk}s linear` }}>
       {tip && <div className="bubble" style={{ maxWidth: 'none' }}>{tip}</div>}
-      <div className="face">⚡</div>
-      <div className="name">Bolt ⚡</div>
+      <div className="face">{face}</div>
+      <div className="name staff">{label} · staff</div>
     </div>
+  )
+}
+
+export function ParkStaff() {
+  return (
+    <>
+      <Npc />
+      <Npc face="🐘" label="Pg" start={{ x: 420, y: 380 }} tips={PG_TIPS} firstDelay={3500} />
+      <Npc face="🤖" label="Robo" start={{ x: 1150, y: 700 }} tips={ROBO_TIPS} firstDelay={5000} />
+    </>
   )
 }
