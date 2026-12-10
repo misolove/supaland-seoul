@@ -153,6 +153,9 @@ export default function App() {
           <span>
             <b>{attractions.length}</b>{t('rides')}
           </span>
+          <a className="btn vote" href="https://supabase.com/builderday/city/seoul#ranking" target="_blank" rel="noopener noreferrer">
+            {t('vote')}
+          </a>
           <InviteQR />
           <button className="lang" onClick={switchLang}>{lang === 'ko' ? 'EN' : '한'}</button>
         </div>
@@ -231,7 +234,7 @@ export default function App() {
             💬
           </button>
         </form>
-        <button className="build" onClick={() => setBuilding(true)} disabled={!me}>
+        <button className={'build' + (mine ? '' : ' pulse')} onClick={() => setBuilding(true)} disabled={!me}>
           {mine ? t('edit') : t('build')}
         </button>
       </footer>

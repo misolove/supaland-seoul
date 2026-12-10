@@ -58,6 +58,7 @@ const dict = {
   best: { ko: '최고!', en: 'is awesome!' },
   enterFailed: { ko: '입장 실패: ', en: 'Could not enter: ' },
   cheerFailed: { ko: '응원 실패: ', en: 'Cheer failed: ' },
+  vote: { ko: '🗳 투표하기', en: '🗳 Vote' },
   invite: { ko: '📱 친구 부르기', en: '📱 Invite friends' },
   inviteHint: { ko: '카메라로 QR을 스캔하면 바로 입장해요', en: 'Scan the QR code with your camera to join' },
   inviteQrAlt: { ko: '입장 QR 코드', en: 'QR code to join' },

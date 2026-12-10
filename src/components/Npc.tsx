@@ -6,9 +6,10 @@ const SPEED = 40 // px per second
 const EDGE_X = 170 // keeps the widest bubble inside the world
 const TALK_EVERY = 6000
 const TALK_FOR = 3500
-const START = { x: 800, y: 480 }
+const START = { x: 930, y: 900 } // near the entrance so newcomers meet Bolt first
 
 const TIPS: Record<Lang, string>[] = [
+  { en: 'Your project → a ride! Tap the green button 👇', ko: '내 프로젝트를 놀이기구로! 초록 버튼 👇' },
   { en: 'Turn your project into a ride!', ko: '놀이기구를 세워보세요!' },
   { en: "Cheer 🎉 on someone else's ride", ko: '다른 사람 놀이기구에 응원 🎉 눌러봐요' },
   { en: "Hi, I'm Bolt, your guide ⚡", ko: '안녕하세요, 가이드 Bolt예요 ⚡' },
@@ -41,15 +42,18 @@ export function Npc() {
   }, [])
 
   useEffect(() => {
-    let i = Math.floor(Math.random() * TIPS.length)
+    let i = -1 // first line is always the build nudge
     let hide: ReturnType<typeof setTimeout>
-    const talk = setInterval(() => {
+    const speakNext = () => {
       i = (i + 1) % TIPS.length
       setTip(TIPS[i][lang])
       hide = setTimeout(() => setTip(null), TALK_FOR)
-    }, TALK_EVERY)
+    }
+    const first = setTimeout(speakNext, 1500)
+    const talk = setInterval(speakNext, TALK_EVERY)
     return () => {
       clearInterval(talk)
+      clearTimeout(first)
       clearTimeout(hide)
     }
   }, [])

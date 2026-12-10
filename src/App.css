@@ -134,3 +134,6 @@
 .hud .btn { padding: 3px 10px; font-size: 12px; border-color: rgba(255,255,255,.5); background: transparent; color: #fff; }
 .counts { align-items: center; }
 @media (max-width: 640px) { .hud .btn { padding: 3px 6px; font-size: 11px; } .counts > span:nth-child(2) { display: none; } }
+.hud .btn.vote { background: var(--green); color: var(--night); border-color: var(--green); }
+.build.pulse { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(62,207,142,.7); } 50% { box-shadow: 0 0 0 10px rgba(62,207,142,0); } }
