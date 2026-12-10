@@ -293,9 +293,9 @@ export default function App() {
       onClick={SCREEN ? undefined : onParkTap}
     >
       <Decor />
-      <Ambient />
       <div className="ground road-h" />
       <div className="ground road-v" />
+      <Ambient />
       <div className="plaza">⛲</div>
       <div className="gate">🎪 SUPALAND</div>
       <Landmarks onOpen={SCREEN ? undefined : setLandmark} />
