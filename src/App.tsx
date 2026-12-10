@@ -34,6 +34,7 @@ export default function App() {
   const [cheered, setCheered] = useState<Set<string>>(new Set())
   const [notice, setNotice] = useState<string | null>(null)
   const [bursts, setBursts] = useState<Burst[]>([])
+  const [floats, setFloats] = useState<{ id: string; x: number; y: number; e: string; dx: number; delay: number }[]>([])
   const worldRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<HTMLDivElement>(null)
 
@@ -57,7 +58,45 @@ export default function App() {
     setTimeout(() => setBursts((b) => b.filter((x) => x.id !== id)), 2000)
   }
 
-  const { guests, speech, step, speak, firework } = usePark(me, burstOver)
+  function burstAtWorld(x: number, y: number) {
+    const world = worldRef.current
+    if (!world) return
+    const r = world.getBoundingClientRect()
+    const id = `w-${Date.now()}-${Math.random()}`
+    setBursts((b) => [...b.slice(-8), { id, x: r.left + x, y: r.top + y }])
+    setTimeout(() => setBursts((b) => b.filter((x) => x.id !== id)), 2000)
+  }
+
+  const guestsRef = useRef<Record<string, Guest>>({})
+  const meRef = useRef<Guest | null>(null)
+  meRef.current = me
+
+  // Emotes float up above the avatar on every screen
+  function react(id: string, text: string) {
+    if (!EMOTES.includes(text)) return
+    const g = id === meRef.current?.id ? meRef.current : guestsRef.current[id]
+    if (!g) return
+    const batch = Array.from({ length: 6 }, (_, i) => ({
+      id: `${id}-${Date.now()}-${i}`,
+      x: g.x,
+      y: g.y - 50,
+      e: text,
+      dx: Math.round((Math.random() - 0.5) * 90),
+      delay: i * 90,
+    }))
+    setFloats((f) => [...f.slice(-30), ...batch])
+    setTimeout(() => setFloats((f) => f.filter((x) => !batch.some((b) => b.id === x.id))), 2200)
+  }
+
+  const { guests, speech, step, speak, firework } = usePark(me, {
+    onFirework: burstOver,
+    onJoin: (nick, look) => {
+      announce(`${look} ${nick} ${t('joined')}`)
+      burstAtWorld(805, 1010)
+    },
+    onSpeak: react,
+  })
+  guestsRef.current = guests
 
   // Anonymous sign-in: every visitor gets a real auth.uid() without a form
   useEffect(() => {
@@ -197,6 +236,11 @@ export default function App() {
           ))}
           <Npc />
           {me && <Avatar guest={me} says={speech[me.id]?.text} self />}
+          {floats.map((f) => (
+            <span key={f.id} className="float-emoji" style={{ left: f.x, top: f.y, animationDelay: `${f.delay}ms`, ['--dx' as string]: `${f.dx}px` }}>
+              {f.e}
+            </span>
+          ))}
         </div>
       </div>
 

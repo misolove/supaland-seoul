@@ -137,3 +137,9 @@
 .hud .btn.vote { background: var(--green); color: var(--night); border-color: var(--green); }
 .build.pulse { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(62,207,142,.7); } 50% { box-shadow: 0 0 0 10px rgba(62,207,142,0); } }
+.float-emoji { position: absolute; z-index: 6; font-size: 40px; pointer-events: none; transform: translate(-50%, 0); opacity: 0; animation: floatUp 1.8s ease-out forwards; }
+@keyframes floatUp {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(.5); }
+  15% { opacity: 1; transform: translate(calc(-50% + var(--dx) * .3), -30px) scale(1.2); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), -200px) scale(1); }
+}

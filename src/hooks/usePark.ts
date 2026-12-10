@@ -8,9 +8,17 @@ type Speech = { text: string; at: number }
  * The live park: Presence says who is here, Broadcast carries footsteps and speech.
  * Nothing here touches the database, so it stays fast.
  */
-export function usePark(me: Guest | null, onFirework?: (attractionId: string) => void) {
-  const fireRef = useRef(onFirework)
-  fireRef.current = onFirework
+type ParkEvents = {
+  onFirework?: (attractionId: string) => void
+  onJoin?: (nick: string, look: string) => void
+  onSpeak?: (id: string, text: string) => void
+}
+
+export function usePark(me: Guest | null, events: ParkEvents = {}) {
+  const fireRef = useRef(events.onFirework)
+  fireRef.current = events.onFirework
+  const eventsRef = useRef(events)
+  eventsRef.current = events
   const [guests, setGuests] = useState<Record<string, Guest>>({})
   const [speech, setSpeech] = useState<Record<string, Speech>>({})
   const channel = useRef<RealtimeChannel | null>(null)
@@ -22,6 +30,7 @@ export function usePark(me: Guest | null, onFirework?: (attractionId: string) =>
       config: { presence: { key: me.id }, broadcast: { self: false } },
     })
     channel.current = ch
+    const subscribedAt = Date.now()
 
     ch.on('presence', { event: 'sync' }, () => {
       const state = ch.presenceState<Omit<Guest, 'walk'>>()
@@ -42,9 +51,16 @@ export function usePark(me: Guest | null, onFirework?: (attractionId: string) =>
           return { ...prev, [g.id]: { ...g, x: payload.x, y: payload.y, walk: distance(g, payload) / WALK_SPEED } }
         })
       })
+      .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+        // the first sync replays everyone already here; only celebrate real arrivals
+        if (key === me.id || Date.now() - subscribedAt < 2500) return
+        const p = newPresences[newPresences.length - 1] as unknown as Guest | undefined
+        if (p?.nick) eventsRef.current.onJoin?.(p.nick, p.look)
+      })
       .on('broadcast', { event: 'firework' }, ({ payload }) => fireRef.current?.(payload.attractionId))
       .on('broadcast', { event: 'speak' }, ({ payload }) => {
         setSpeech((s) => ({ ...s, [payload.id]: { text: payload.text, at: Date.now() } }))
+        eventsRef.current.onSpeak?.(payload.id, payload.text)
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') ch.track({ id: me.id, nick: me.nick, look: me.look, x: me.x, y: me.y })
@@ -77,6 +93,7 @@ export function usePark(me: Guest | null, onFirework?: (attractionId: string) =>
 
   const speak = useCallback((id: string, text: string) => {
     setSpeech((s) => ({ ...s, [id]: { text, at: Date.now() } }))
+    eventsRef.current.onSpeak?.(id, text)
     channel.current?.send({ type: 'broadcast', event: 'speak', payload: { id, text } })
   }, [])
 
